@@ -1,0 +1,42 @@
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html { background: #0a0a0a; color: #fff; font: 16px/1.35 system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+body { max-width: 560px; margin: auto; padding-bottom: 40px; }
+button, input { font: inherit; color: inherit; border: 0; background: none; }
+button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button:focus-visible, input:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+input::placeholder { color: #9a9a9a; opacity: 1; }
+.gris { color: #a8a8a8; font-size: 14px; }
+
+#coupe { padding: 10px 16px; background: #fff; color: #000; font-weight: 600; }
+
+#entree { padding: 22vh 24px 0; display: grid; gap: 14px; text-align: center; }
+#entree h1 { font-size: 40px; letter-spacing: -.02em; }
+#code { height: 72px; border-radius: 16px; background: #1f1f1f; text-align: center; font-size: 34px; font-weight: 600; letter-spacing: .3em; text-indent: .3em; text-transform: uppercase; }
+#entree button { height: 52px; border-radius: 14px; background: #fff; color: #000; font-weight: 600; }
+
+#joue { position: relative; overflow: hidden; padding: 16px; display: grid; grid-template-columns: 84px 1fr; gap: 4px 14px; align-items: center; }
+#flou { position: absolute; inset: -30px; width: calc(100% + 60px); height: calc(100% + 60px); object-fit: cover; filter: blur(24px) brightness(.38); }
+#joue > :not(#flou) { position: relative; }
+#pochette { width: 84px; height: 84px; border-radius: 10px; object-fit: cover; background: #222; }
+#joue h1 { font-size: 20px; line-height: 1.2; letter-spacing: -.01em; }
+#passer { grid-column: 1 / 3; margin-top: 10px; height: 44px; border-radius: 12px; background: rgba(255, 255, 255, .16); font-weight: 600; }
+#passer.fait { background: #fff; color: #000; }
+#joue h1, .titre { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+
+#recherche { position: sticky; top: 0; z-index: 1; padding: 14px 16px 10px; background: #0a0a0a; }
+#recherche div { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+#recherche input { width: 100%; height: 48px; padding: 0 14px; border-radius: 12px; background: #1f1f1f; }
+#recherche button { padding: 0 16px; border-radius: 12px; background: #fff; color: #000; font-weight: 600; }
+#recherche #prenom { height: 44px; margin-top: 8px; background: none; border: 1px solid #333; }
+
+h2 { padding: 10px 16px 4px; font-size: 14px; font-weight: 600; color: #a8a8a8; display: flex; justify-content: space-between; align-items: center; }
+h2 button { color: #fff; font-weight: 600; min-height: 44px; }
+ul { list-style: none; padding: 0; }
+li { display: grid; grid-template-columns: 72px 1fr auto; gap: 12px; align-items: center; padding: 8px 16px; }
+li img { width: 72px; height: 48px; border-radius: 7px; object-fit: cover; background: #222; }
+li .titre { font-size: 15px; font-weight: 600; }
+li.passe img, li.passe div { opacity: .45; }
+li button { min-width: 44px; height: 44px; padding: 0 12px; border-radius: 12px; background: #1f1f1f; font-weight: 600; font-size: 14px; }
+li button.fait { background: none; color: #a8a8a8; }
+#mot { padding: 14px 16px; color: #d0d0d0; }

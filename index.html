@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src blob:; connect-src wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884; style-src 'self'; img-src https://i.ytimg.com data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0a0a">
+<title>Jukebox</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111'/%3E%3Cpath d='M20 16h8v32h-8zM36 16h8v32h-8z' fill='%23ddd'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+
+<p id="coupe" hidden></p>
+
+<form id="entree" hidden>
+  <h1>Jukebox</h1>
+  <label for="code">Le code à 4 lettres affiché sur la télé</label>
+  <input id="code" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false">
+  <button>Entrer</button>
+</form>
+
+<main id="salle" hidden>
+  <section id="joue" hidden>
+    <img id="flou" alt="">
+    <img id="pochette" alt="">
+    <div><h1 id="titre"></h1><p id="artiste"></p><p id="par" class="gris"></p></div>
+    <button id="passer"></button>
+  </section>
+  <form id="recherche">
+    <div><input id="mots" type="search" enterkeyhint="search" autocomplete="off" placeholder="Chercher ou coller un lien" aria-label="Chercher sur YouTube ou coller un lien"><button>Chercher</button></div>
+    <input id="prenom" maxlength="20" autocomplete="given-name" placeholder="Ton prénom (facultatif)" aria-label="Ton prénom">
+  </form>
+  <p id="mot" role="status" hidden></p>
+  <section id="trouve" hidden><h2>Résultats <button id="fermer">Voir la liste</button></h2><ul id="resultats"></ul></section>
+  <section id="soiree"><h2 id="compte">On cherche la télé…</h2><ul id="liste"></ul></section>
+</main>
+
+<script src="lib/mqtt.min.js"></script>
+<script src="lib/salle.js"></script>
+<script src="jukebox.js"></script>
