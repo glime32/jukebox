@@ -18,6 +18,8 @@ let salle = null;
 let qrSalle = '';
 let enPause = false;
 let jouee = 0;
+let chargee = 0;
+let aEnregistrer = 0;
 let version = 0;
 let gardee = '';
 let rates = 0;
@@ -89,26 +91,36 @@ async function demande(qui, m) {
   throw new Error('Demande inconnue');
 }
 
-function montrer() {
+function enregistrer() {
   const m = file.enCours;
   const garder = JSON.stringify(file.garder());
-  if (garder !== gardee) { gardee = garder; version++; }
-  localStorage.setItem('soiree', JSON.stringify({ date: Date.now(), code: salle.code, garder: file.garder() }));
+  if (garder !== gardee) {
+    gardee = garder;
+    version++;
+    localStorage.setItem('soiree', `{"date":${Date.now()},"code":"${salle.code}","garder":${garder}}`);
+  }
   // L'état repart toutes les 4 s : il reste petit, les téléphones demandent la liste quand sa version change.
   const voisin = (x) => (x ? x.n : null);
   salle.publier({
     enCours: voisin(m), avant: voisin(file.passes[file.passes.length - 1]), apres: voisin(file.aVenir[0]),
     votes: file.votes.length, seuil: seuil(presents.size), v: version
   });
+}
 
+// Une télé a peu de processeur : pendant le glissement elle ne fait que glisser.
+// Le fond, le titre, le son et le réseau attendent la fin.
+function montrer() {
+  const m = file.enCours;
   document.body.classList.toggle('vide', !m);
   $('aleatoire').classList.toggle('eteint', !file.aleatoire);
   $('repeter').classList.toggle('eteint', !file.repeter);
   $('repeter').classList.toggle('un', file.repeter === UN);
   $('dessin').setAttribute('d', enPause ? LECTURE : PAUSE);
-  ranger((k) => (k ? (k > 0 ? file.aVenir[k - 1] : file.passes[file.passes.length + k]) : m) || null, qrSalle);
+  const attente = ranger((k) => (k ? (k > 0 ? file.aVenir[k - 1] : file.passes[file.passes.length + k]) : m) || null, qrSalle);
+  clearTimeout(aEnregistrer);
+  aEnregistrer = setTimeout(enregistrer, attente);
   if (!m) {
-    jouee = 0;
+    jouee = chargee = 0;
     son.removeAttribute('src');
     son.load();
     ecrire('Scanne et mets ton morceau', '');
@@ -116,30 +128,39 @@ function montrer() {
     if (modale !== 'sortie') viser();
     return;
   }
-  const n = file.morceaux.length;
-  $('compte').firstChild.textContent = n + (n > 1 ? ' morceaux' : ' morceau') + (m.par ? ', ajouté par' : '');
-  $('compte').lastChild.textContent = m.par;
-
   if (file.lecture !== jouee) {
     jouee = file.lecture;
     rates = 0;
-    $('total').textContent = minutes(m.duree);
-    $('textes').style.opacity = 0;
+    son.pause();
+    $('textes').className = 'cache';
+    const cle = jouee;
     setTimeout(() => {
-      if (file.enCours === m) ecrire(m.titre, m.artiste);
-      $('textes').style.opacity = 1;
-    }, 230);
-    charger(0);
-  } else if (enPause !== son.paused) {
+      if (cle !== jouee) return;
+      ecrire(m.titre, m.artiste);
+      $('total').textContent = minutes(m.duree);
+      charger(0);
+      compter();
+    }, attente);
+    return;
+  } else if (chargee === jouee && enPause !== son.paused) {
     if (enPause) son.pause(); else son.play().catch(() => {});
   }
+  compter();
+}
+
+function compter() {
+  const n = file.morceaux.length, m = file.enCours;
+  if (!m || chargee !== jouee) return;
+  const texte = n + (n > 1 ? ' morceaux' : ' morceau') + (m.par ? ', ajouté par' : '');
+  if ($('compte').firstChild.textContent !== texte) $('compte').firstChild.textContent = texte;
+  if ($('compte').lastChild.textContent !== m.par) $('compte').lastChild.textContent = m.par;
 }
 
 function ecrire(titre, artiste) {
   $('titre').textContent = titre;
   $('titre').className = titre.length > 36 ? 'long' : '';
   $('artiste').textContent = artiste;
-  $('textes').style.opacity = 1;
+  $('textes').className = '';
 }
 
 window.fluidite = (parSeconde, pire, allege) => {
@@ -148,6 +169,7 @@ window.fluidite = (parSeconde, pire, allege) => {
 
 function charger(depuis) {
   const m = file.enCours;
+  chargee = jouee;
   // `fort` : décibels au-dessus de -14 LUFS. Seuls les morceaux au-dessus de -9 sont baissés, aucun n'est poussé.
   son.volume = Math.min(1, Math.pow(10, (5 - m.fort) / 20));
   son.src = `${base}/son/${m.id}?${jouee}`;
@@ -169,7 +191,7 @@ async function rater() {
 
 let fige = 0, vu = 0;
 setInterval(() => {
-  fige = file.enCours && !enPause && son.currentTime === vu ? fige + 1 : 0;
+  fige = file.enCours && chargee === jouee && !enPause && son.currentTime === vu ? fige + 1 : 0;
   vu = son.currentTime;
   if (fige === 5) { fige = 0; rater(); }
 }, 2500);
@@ -179,11 +201,13 @@ son.onended = () => { file.fini(); montrer(); };
 son.ontimeupdate = avancerBarre;
 
 function avancerBarre() {
-  if (!file.enCours) return;
+  if (!file.enCours || chargee !== jouee) return;
+  // Quatre appels par seconde, un seul dessin.
+  const t = minutes(son.currentTime);
+  if ($('ecoule').textContent === t) return;
+  $('ecoule').textContent = t;
   const part = Math.min(1, son.currentTime / file.enCours.duree);
   document.querySelector('#barre i').style.transform = `translateX(${(part - 1) * 100}%)`;
-  const t = minutes(son.currentTime);
-  if ($('ecoule').textContent !== t) $('ecoule').textContent = t;
 }
 
 const BOUTONS = ['aleatoire', 'precedent', 'lecture', 'suivant', 'repeter', 'wifi'];

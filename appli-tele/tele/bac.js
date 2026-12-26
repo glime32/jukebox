@@ -3,17 +3,21 @@
 // Le bac à disques : la pochette en cours de face, les passées à gauche, les prochaines à droite.
 const COTE = 560;
 let leger = localStorage.getItem('leger') === '1';
+let connu = localStorage.getItem('leger') !== null;
 let bac = new Map();
 let saccades = 0;
+let bons = 0;
+
+const duree = () => (leger ? 450 : 700);
 
 function placer(d, k) {
   const a = Math.abs(k), s = Math.sign(k), v = Math.max(0, a - 1);
   d.style.transform = a
     ? `perspective(1700px) translate3d(${s * (470 + v * 170)}px, 0, ${-210 - v * 90}px) rotateY(${-s * 58}deg)`
     : 'perspective(1700px) translate3d(0, 0, 0) rotateY(0deg)';
-  d.style.zIndex = 10 - a;
   d.style.opacity = a > (leger ? 2 : 3) ? 0 : 1;
-  d.lastChild.style.opacity = a ? .1 + a * .15 : 0;
+  // L'ombre des côtés : la face laisse voir le noir derrière elle, ça évite une couche par pochette.
+  d.firstChild.style.opacity = a ? .9 - a * .15 : 1;
 }
 
 function image(adresse) {
@@ -36,31 +40,36 @@ async function peindre(d, m) {
     const toile = document.createElement('canvas');
     toile.width = toile.height = COTE;
     toile.getContext('2d').drawImage(i, (l - c) / 2, (h - c) / 2, c, c, 0, 0, COTE, COTE);
-    d.prepend(toile);
-    d.classList.add('plein');
+    toile.style.opacity = d.firstChild.style.opacity;
+    d.replaceChildren(toile);
     if (bac.get(0) === d) flouter(toile);
     return;
   }
 }
 
-// Le fond flou est calculé une fois sur une image minuscule, la télé n'a plus qu'à l'agrandir.
+// Le fond flou et sombre est calculé une fois sur une image minuscule, la télé n'a plus qu'à l'agrandir.
 function flouter(toile) {
-  const fonds = document.querySelectorAll('.fond');
-  const derriere = fonds[0].classList.contains('devant') ? 1 : 0;
-  const ctx = fonds[derriere].getContext('2d');
+  const fonds = [...document.querySelectorAll('.fond')];
+  const neuf = fonds.find((f) => !f.classList.contains('devant')) || fonds[0], ancien = fonds.find((f) => f !== neuf);
+  const ctx = neuf.getContext('2d');
   ctx.filter = 'blur(9px)';
   ctx.drawImage(toile, -20, -62, 232, 232);
-  fonds[derriere].classList.add('devant');
-  fonds[1 - derriere].classList.remove('devant');
+  ctx.filter = 'none';
+  ctx.fillStyle = 'rgba(0, 0, 0, .64)';
+  ctx.fillRect(0, 0, 192, 108);
+  ancien.className = ancien.classList.contains('devant') ? 'fond dessous' : 'fond';
+  neuf.className = 'fond devant';
+  setTimeout(() => { if (ancien.classList.contains('dessous')) ancien.className = 'fond'; }, 600);
 }
 
 function sortir(d, k) {
   if (k !== undefined) placer(d, k);
   d.style.opacity = 0;
-  setTimeout(() => d.remove(), 800);
+  setTimeout(() => d.remove(), duree() + 50);
 }
 
 // `voulu(k)` rend le morceau à la place k, ou null. Le bac glisse d'un cran si ça raccorde.
+// Rend le temps à attendre avant de faire autre chose, en ms.
 function ranger(voulu, code) {
   const p = leger ? 2 : 3;
   const cle = (k) => { const m = voulu(k); return m ? String(m.n) : k ? 'rien' : 'code'; };
@@ -80,14 +89,14 @@ function ranger(voulu, code) {
       d = document.createElement('div');
       d.className = 'disque';
       d.dataset.cle = cle(k);
-      d.append(document.createElement('i'));
+      d.append(document.createElement('div'));
       if (cle(k) === 'code') {
-        d.insertAdjacentHTML('afterbegin', `<div class="qr">${code}</div>`);
-        d.classList.add('plein');
+        d.firstChild.className = 'qr';
+        d.firstChild.innerHTML = code;
       } else if (voulu(k)) {
         // Pendant un glissement, la télé ne fait que glisser : la pochette du bord se charge après.
         const m = voulu(k), neuve = d;
-        setTimeout(() => peindre(neuve, m), cran && k ? 850 : 0);
+        setTimeout(() => peindre(neuve, m), cran && k ? duree() + 250 : 0);
       }
       placer(d, k + cran);
       d.style.opacity = 0;
@@ -99,12 +108,20 @@ function ranger(voulu, code) {
   bac.forEach((d, k) => sortir(d, cran ? k - cran : undefined));
   bac = neuf;
   bac.forEach((d, k) => placer(d, k));
-  const centre = bac.get(0).querySelector('canvas');
-  if (cran && centre) flouter(centre);
-  if (cran) mesurer();
+  // La nouvelle pochette passe devant à mi-chemin, quand les deux se croisent.
+  const empiler = () => neuf.forEach((d, k) => { d.style.zIndex = 10 - Math.abs(k); });
+  if (!cran) { empiler(); return 0; }
+  setTimeout(empiler, duree() * .4);
+  setTimeout(() => {
+    const centre = neuf === bac && bac.get(0).querySelector('canvas');
+    if (centre) flouter(centre);
+  }, duree());
+  if (!connu) mesurer();
+  return duree();
 }
 
-// Compte les images pendant le glissement. Deux glissements saccadés de suite : version légère, gardée pour la suite.
+// Compte les images des premiers glissements. Deux sont saccadés : version légère, gardée pour la suite.
+// Compter prend un tiers des images à une télé lente : deux glissements suffisent, une fois pour toutes.
 function mesurer() {
   const debut = performance.now();
   let avant = debut, n = 0, pire = 0;
@@ -112,13 +129,15 @@ function mesurer() {
     n++;
     pire = Math.max(pire, t - avant);
     avant = t;
-    if (t - debut < 800) return requestAnimationFrame(compter);
+    if (t - debut < duree()) return requestAnimationFrame(compter);
     const parSeconde = Math.round(n * 1000 / (t - debut));
     window.fluidite?.(parSeconde, Math.round(pire), leger);
-    saccades = parSeconde < 40 ? saccades + 1 : 0;
-    if (saccades < 2 || leger) return;
-    leger = true;
-    localStorage.setItem('leger', '1');
+    if (parSeconde < 22) saccades++; else bons++;
+    if (saccades < 2 && bons < 2) return;
+    connu = true;
+    leger = saccades > 1;
+    localStorage.setItem('leger', leger ? '1' : '0');
+    if (!leger) return;
     document.body.classList.add('leger');
     for (const k of [-3, 3]) { sortir(bac.get(k)); bac.delete(k); }
   });
