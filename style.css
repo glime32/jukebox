@@ -31,10 +31,13 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .cherche #joue { display: none; }
 
 #recherche { padding: 16px 16px 6px; }
-#champ { display: flex; align-items: center; height: 52px; padding-left: 18px; border-radius: 26px; background: #fff; color: #000; }
-#champ svg { flex: none; width: 22px; height: 22px; fill: none; stroke: #444; stroke-width: 2.2; stroke-linecap: round; }
+#champ { display: flex; align-items: center; height: 52px; border-radius: 26px; background: #fff; color: #000; }
+#champ button { flex: none; width: 50px; height: 52px; padding: 0 0 0 18px; border-radius: 26px 0 0 26px; }
+#champ button:active { background: #dcdde1; }
+#champ button:focus-visible { outline-color: #000; outline-offset: -4px; }
+#champ svg { display: block; width: 22px; height: 22px; fill: none; stroke: #444; stroke-width: 2.2; stroke-linecap: round; }
 #champ:focus-within { outline: 2px solid #fff; outline-offset: 2px; }
-#mots { flex: 1; min-width: 0; height: 52px; padding: 0 18px 0 10px; font-size: 17px; outline: 0; -webkit-appearance: none; appearance: none; }
+#mots { flex: 1; min-width: 0; height: 52px; padding: 0 18px 0 0; font-size: 17px; outline: 0; -webkit-appearance: none; appearance: none; }
 #mots::placeholder { color: #5c5e66; }
 #prenom { display: block; width: 100%; height: 44px; margin-top: 8px; padding: 0 18px; border-radius: 22px; background: rgba(255, 255, 255, .12); }
 
