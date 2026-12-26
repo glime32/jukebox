@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, height=1080">
+<title>Jukebox</title>
+<link rel="stylesheet" href="tele.css">
+<script src="$WEBAPIS/webapis/webapis.js"></script>
+</head>
+<body class="vide">
+<canvas class="fond" width="192" height="108"></canvas>
+<canvas class="fond" width="192" height="108"></canvas>
+<div id="voile"></div>
+
+<div id="bac"></div>
+<div id="textes"><h1 id="titre">Jukebox</h1><p id="artiste">Ouverture…</p></div>
+
+<span id="ecoule">0:00</span><div id="barre"><div><i></i></div></div><span id="total">0:00</span>
+<div id="boutons">
+  <b id="aleatoire"><svg viewBox="0 0 24 24"><path class="trait" d="M3 7h3.200c1.600 0 3 .8 3.900 2.100l3.800 5.800c.9 1.300 2.300 2.100 3.900 2.100H21M3 17h3.200c1.600 0 3-.8 3.900-2.100M21 7h-3.200c-1.600 0-3 .8-3.900 2.100M18.200 4.200 21 7l-2.800 2.800M18.200 14.200 21 17l-2.800 2.800"/></svg></b>
+  <b id="precedent"><svg viewBox="0 0 24 24"><path d="M4 5h2.600v14H4zM20 5v14L8.500 12z"/></svg></b>
+  <b id="lecture"><svg viewBox="0 0 24 24"><path id="dessin" d=""/></svg></b>
+  <b id="suivant"><svg viewBox="0 0 24 24"><path d="M17.400 5H20v14h-2.600zM4 5v14l11.500-7z"/></svg></b>
+  <b id="repeter"><svg viewBox="0 0 24 24"><path class="trait" d="M3.500 11.500v-2a3 3 0 0 1 3-3h13M20.500 12.500v2a3 3 0 0 1-3 3h-13M16.800 3.700l2.800 2.800-2.800 2.800M7.200 20.300l-2.800-2.800 2.800-2.800"/><text x="12" y="14.500">1</text></svg></b>
+</div>
+
+<p id="compte"><span></span><b></b></p>
+<div id="coin"><div id="petitqr" class="qr"></div><p id="code"></p></div>
+<b id="wifi">QR Wi-Fi</b>
+
+<div id="acces" class="modale" hidden>
+  <div>
+    <h2>Wi-Fi de la maison</h2>
+    <p id="reseau"></p>
+    <div id="qrwifi" class="qr"></div>
+    <b id="fermer">Fermer</b>
+  </div>
+</div>
+
+<div id="sortie" class="modale" hidden>
+  <div>
+    <h2>Quitter le jukebox ?</h2>
+    <p>La musique s’arrête. La liste revient si tu rouvres dans la soirée.</p>
+    <b id="rester">Rester</b><b id="partir">Quitter</b>
+  </div>
+</div>
+
+<audio id="son"></audio>
+<script src="wifi.local.js"></script>
+<script src="lib/qrcode.js"></script>
+<script src="lib/salle.js"></script>
+<script src="file.js"></script>
+<script src="bac.js"></script>
+<script src="tele.js"></script>
+</body>
+</html>

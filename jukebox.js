@@ -13,14 +13,14 @@ let salle = null, code = '';
 let etat = null, morceaux = [], version = '';
 let miens = [], monVote = 0;
 
-const vignette = (id) => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
 const minutes = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 // Les relais sont publics : seul ce qui a la bonne forme est affiché, et toujours comme du texte.
 const texte = (v) => typeof v === 'string' && v.length < 200;
 const idOk = (v) => typeof v === 'string' && /^[\w-]{11}$/.test(v);
 const nombres = (...v) => v.every(Number.isFinite);
-const ligneOk = (x) => Array.isArray(x) && nombres(x[0], x[4], x[6]) && idOk(x[1]) && texte(x[2]) && texte(x[3]) && texte(x[5]);
+const imageOk = (v) => texte(v) && /^https:\/\/(i\.ytimg\.com|cdn-images\.dzcdn\.net)\//.test(v);
+const ligneOk = (x) => Array.isArray(x) && nombres(x[0], x[4], x[6]) && idOk(x[1]) && texte(x[2]) && texte(x[3]) && texte(x[5]) && imageOk(x[7]);
 const etatOk = (e) => nombres(e.votes, e.seuil, e.v, e.ouverture) && (e.enCours === null || nombres(e.enCours));
 
 function el(nom, classe, contenu) {
@@ -35,30 +35,47 @@ function dire(t) {
   $('mot').hidden = !t;
 }
 
+const SIGNES = { plus: 'M12 5v14M5 12h14', coche: 'M5 12.5l4.500 4.500L19 7.500', attente: 'M12 4a8 8 0 1 1-8 8' };
+function signe(b, nom, dit) {
+  const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), trait = document.createElementNS(NS, 'path');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  trait.setAttribute('d', SIGNES[nom]);
+  svg.append(trait);
+  b.replaceChildren(svg);
+  b.setAttribute('aria-label', dit);
+  b.className = { coche: 'fait', attente: 'attend' }[nom] || '';
+}
+
+function montrerImage(img, adresse) {
+  if (!adresse) img.removeAttribute('src');
+  else if (img.getAttribute('src') !== adresse) img.src = adresse;
+}
+
 async function demander(type, plus) {
   const r = await salle.demander({ type, ...plus }).catch(() => { throw new Error('La télé ne répond pas'); });
   if (r.erreur) throw new Error(String(r.erreur).slice(0, 200));
   return r;
 }
 
-function ligne(id, titre, sous, bouton) {
+function ligne(vignette, titre, sous, bouton) {
   const li = el('li'), img = el('img'), textes = el('div');
   img.loading = 'lazy';
   img.alt = '';
-  img.src = vignette(id);
-  textes.append(el('p', 'titre', titre), el('p', 'gris', sous));
+  img.src = vignette;
+  textes.append(el('p', 'titre', titre), el('p', 'sous', sous));
   li.append(img, textes);
   if (bouton) li.append(bouton);
   return li;
 }
 
 function boutonAjouter(id) {
-  const b = el('button', '', 'Ajouter');
-  const fini = () => { b.textContent = 'Ajouté'; b.className = 'fait'; b.disabled = true; };
+  const b = el('button');
+  const fini = () => { signe(b, 'coche', 'Ajouté'); b.disabled = true; };
   if (morceaux.some((m) => m.id === id && (!m.passe || m.n === etat?.enCours))) fini();
+  else signe(b, 'plus', 'Ajouter');
   b.onclick = async () => {
     b.disabled = true;
-    b.textContent = '…';
+    signe(b, 'attente', 'Ajout en cours');
     try {
       const r = await demander('ajouter', { id, par: $('prenom').value.trim() });
       if (r.n) { miens.push(r.n); garder('jukebox-miens', { code, miens }); montrer(); }
@@ -66,7 +83,7 @@ function boutonAjouter(id) {
       dire('');
     } catch (e) {
       b.disabled = false;
-      b.textContent = 'Ajouter';
+      signe(b, 'plus', 'Ajouter');
       dire(e.message);
       $('mot').scrollIntoView({ block: 'center' });
     }
@@ -82,15 +99,16 @@ $('recherche').onsubmit = async (ev) => {
   dire('Recherche…');
   try {
     const { resultats } = await demander('chercher', { q });
-    const bons = (Array.isArray(resultats) ? resultats : []).filter((m) => m && idOk(m.id) && texte(m.titre) && texte(m.chaine) && texte(m.duree));
+    const bons = (Array.isArray(resultats) ? resultats : []).filter((m) => m && idOk(m.id) && imageOk(m.vignette) && texte(m.titre) && texte(m.chaine) && texte(m.duree));
     dire(bons.length ? '' : 'Rien trouvé.');
-    $('resultats').replaceChildren(...bons.map((m) => ligne(m.id, m.titre, `${m.chaine} · ${m.duree}`, boutonAjouter(m.id))));
+    $('resultats').replaceChildren(...bons.map((m) => ligne(m.vignette, m.titre, `${m.chaine}, ${m.duree}`, boutonAjouter(m.id))));
     montrerListe(!bons.length);
     scrollTo(0, 0);
   } catch (e) { dire(e.message); }
 };
 
 function montrerListe(oui) {
+  document.body.classList.toggle('cherche', !oui);
   $('trouve').hidden = oui;
   $('soiree').hidden = !oui;
 }
@@ -106,30 +124,31 @@ $('passer').onclick = async () => {
 };
 
 function montrer() {
-  const m = etat && morceaux.find((x) => x.n === etat.enCours);
-  $('joue').hidden = !m;
+  if (!etat) return;
+  const cherche = (n) => morceaux.find((x) => x.n === n);
+  const m = cherche(etat.enCours), avant = cherche(etat.avant), apres = cherche(etat.apres);
+  montrerImage($('pochette'), m?.grande);
+  montrerImage($('avant'), m && avant !== m && avant?.vignette);
+  montrerImage($('apres'), m && apres !== m && apres?.vignette);
+  montrerImage($('flou'), m?.vignette);
+  $('flou').hidden = !m;
+  $('bac').hidden = $('passer').hidden = !m;
+  $('titre').textContent = m ? m.titre : 'Mets ton morceau';
+  $('artiste').textContent = m ? m.artiste + (m.par ? ', ajouté par ' + m.par : '') : 'La télé attend le premier.';
   if (m) {
-    if ($('pochette').dataset.id !== m.id) {
-      $('pochette').dataset.id = m.id;
-      $('pochette').src = $('flou').src = vignette(m.id);
-    }
-    $('titre').textContent = m.titre;
-    $('artiste').textContent = m.artiste;
-    $('par').textContent = m.par ? 'Ajouté par ' + m.par : '';
-    const vote = monVote === m.n;
-    $('passer').textContent = miens.includes(m.n) ? 'Retirer mon morceau' : `${vote ? 'Annuler mon vote' : 'Voter pour passer'} · ${etat.votes}/${etat.seuil}`;
+    const vote = monVote === m.n, s = etat.votes > 1 ? 's' : '';
+    $('passer').textContent = miens.includes(m.n) ? 'Retirer mon morceau' : vote ? `Annuler, ${etat.votes} vote${s} sur ${etat.seuil}` : `Passer, ${etat.votes} vote${s} sur ${etat.seuil}`;
     $('passer').className = vote ? 'fait' : '';
   }
-  if (!etat) return;
   const n = morceaux.length;
-  $('compte').textContent = n ? `${n} ${n > 1 ? 'morceaux' : 'morceau'} dans la soirée` : 'Aucun morceau. Ajoute le premier.';
+  $('compte').textContent = n ? `${n} ${n > 1 ? 'morceaux' : 'morceau'} dans la soirée` : '';
   $('liste').replaceChildren(...morceaux.filter((x) => x !== m).sort((a, b) => a.passe - b.passe).map((x) => {
     let b = null;
     if (miens.includes(x.n)) {
-      b = el('button', '', 'Retirer');
+      b = el('button', 'texte', 'Retirer');
       b.onclick = () => { b.disabled = true; demander('retirer', { n: x.n }).catch((e) => { b.disabled = false; dire(e.message); }); };
     }
-    const li = ligne(x.id, x.titre, [x.artiste, minutes(x.duree), x.par].filter(Boolean).join(' · '), b);
+    const li = ligne(x.vignette, x.titre, [x.artiste, minutes(x.duree), x.par].filter(Boolean).join(', '), b);
     if (x.passe) li.className = 'passe';
     return li;
   }));
@@ -143,14 +162,15 @@ async function surEtat(e) {
     return;
   }
   $('coupe').hidden = true;
-  const change = !etat || e.enCours !== etat.enCours || e.votes !== etat.votes || e.seuil !== etat.seuil;
+  const change = !etat || ['enCours', 'avant', 'apres', 'votes', 'seuil'].some((c) => e[c] !== etat[c]);
   etat = e;
   const v = e.ouverture + '/' + e.v;
   if (v !== version) {
     version = v;
     try {
       const r = await demander('liste');
-      morceaux = r.morceaux.filter(ligneOk).map(([n, id, titre, artiste, duree, par, passe]) => ({ n, id, titre, artiste, duree, par, passe }));
+      morceaux = r.morceaux.filter(ligneOk).map(([n, id, titre, artiste, duree, par, passe, vignette]) => (
+        { n, id, titre, artiste, duree, par, passe, vignette, grande: vignette.replace('/200x200-', '/500x500-') }));
     } catch { version = ''; return; }
   } else if (!change) return;
   montrer();
@@ -169,7 +189,7 @@ function entrer(c) {
       $('coupe').hidden = oui;
     }
   });
-  setTimeout(() => { if (!etat) $('compte').textContent = `Aucune télé n’a ouvert la salle ${c}.`; }, 8000);
+  setTimeout(() => { if (!etat) $('artiste').textContent = `Aucune télé n’a ouvert la salle ${c}.`; }, 8000);
 }
 
 $('entree').onsubmit = (ev) => {
