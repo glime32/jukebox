@@ -16,7 +16,7 @@ input::placeholder { color: #9a9a9a; opacity: 1; }
 #entree button { height: 52px; border-radius: 14px; background: #fff; color: #000; font-weight: 600; }
 
 #joue { position: relative; overflow: hidden; padding: 16px; display: grid; grid-template-columns: 84px 1fr; gap: 4px 14px; align-items: center; }
-#flou { position: absolute; inset: -30px; width: calc(100% + 60px); height: calc(100% + 60px); object-fit: cover; filter: blur(24px) brightness(.38); }
+#flou { position: absolute; inset: -30px; width: calc(100% + 60px); height: calc(100% + 60px); object-fit: cover; filter: blur(24px) brightness(.24); }
 #joue > :not(#flou) { position: relative; }
 #pochette { width: 84px; height: 84px; border-radius: 10px; object-fit: cover; background: #222; }
 #joue h1 { font-size: 20px; line-height: 1.2; letter-spacing: -.01em; }
