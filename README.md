@@ -8,6 +8,8 @@ La télé affiche un QR code et un code à 4 lettres. Chacun scanne, cherche un 
 
 Les téléphones marchent en 4G comme en Wi-Fi, sans compte ni installation. Le prénom est facultatif.
 
+**Télécharger :** [dernière version](https://github.com/glime32/jukebox/releases/latest), prêt à servir.
+
 ## Il manque un morceau, exprès
 
 **La source de musique n'est pas fournie.** L'appli de la télé est complète sauf le fichier qui cherche les morceaux et donne leur son. Sans lui, elle ne se construit pas.

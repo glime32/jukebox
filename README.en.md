@@ -8,6 +8,8 @@ The TV shows a QR code and a 4-letter code. Everyone scans it, looks up a song a
 
 Phones work on mobile data as well as Wi-Fi, with no account and nothing to install. Giving a name is optional. The interface is in French.
 
+**Download:** [latest release](https://github.com/glime32/jukebox/releases/latest), ready to use.
+
 ## One piece is missing, on purpose
 
 **The music source is not included.** The TV app is complete except for the file that looks songs up and provides their sound. Without it, the app won't build.
