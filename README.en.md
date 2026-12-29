@@ -8,7 +8,7 @@ The TV shows a QR code and a 4-letter code. Everyone scans it, looks up a song a
 
 Phones work on mobile data as well as Wi-Fi, with no account and nothing to install. Giving a name is optional. The interface is in French.
 
-**Download:** [latest release](https://github.com/glime32/jukebox/releases/latest), ready to use.
+**Download:** [latest release](https://github.com/glime32/jukebox/releases/latest), the source only: the music part is yours to write.
 
 ## One piece is missing, on purpose
 

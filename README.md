@@ -8,7 +8,7 @@ La télé affiche un QR code et un code à 4 lettres. Chacun scanne, cherche un 
 
 Les téléphones marchent en 4G comme en Wi-Fi, sans compte ni installation. Le prénom est facultatif.
 
-**Télécharger :** [dernière version](https://github.com/glime32/jukebox/releases/latest), prêt à servir.
+**Télécharger :** [dernière version](https://github.com/glime32/jukebox/releases/latest), les sources seulement : la partie musique est à écrire.
 
 ## Il manque un morceau, exprès
 
